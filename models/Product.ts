@@ -7,9 +7,12 @@ const ProductSchema = new Schema({
   wholesalePrice: { type: Number }, // 50/100 jodi walo ke liye
   oldPrice: { type: Number },
   grade: { type: String, default: "A" }, // A = 10/10, B = 8/10
-  sizes: { type: String, default: "40-44" },
+  sizes: { type: String, default: "40,41,42,43,44" },
   stock: { type: Number, default: 1 }, // Kitni jodi padi hain
-  lot: { type: String, default: "Lot-1" }, // Karachi se kaunsa Lot aaya
+  // Lot REMOVE — Ab zaroorat nahi, purane products ke liye rakha hai taake error na aaye
+  lot: { type: String, default: "" },
+  // NAYA — Kis ke liye hai?
+  audience: { type: String, default: "Men", enum: ["Men", "Women", "Men & Women", "Kids", "Other"] },
   image: { type: String, required: true }, // Main photo — Home / Card pe yehi dikhegi
   images: { type: [String], default: [] }, // Multiple photos — Detail page gallery
   category: { type: String, default: "Sneakers" },
@@ -27,5 +30,7 @@ ProductSchema.index({ price: 1 });
 ProductSchema.index({ name: "text", brand: "text", category: "text" });
 // 5. Stock wale pehle
 ProductSchema.index({ inStock: -1, createdAt: -1 });
+// 6. NAYA — Audience filter fast (Men / Women / Kids)
+ProductSchema.index({ audience: 1, createdAt: -1 });
 
 export default mongoose.models.Product || mongoose.model("Product", ProductSchema);

@@ -13,11 +13,20 @@ type ProductType = {
   grade: string;
   sizes: string;
   stock: number;
-  lot: string;
+  audience?: string;
   image: string;
   images?: string[];
   category: string;
 };
+
+function audienceLabel(a?: string) {
+  if (a === "Men") return "👨 Men";
+  if (a === "Women") return "👩 Women";
+  if (a === "Men & Women") return "👫 Men & Women";
+  if (a === "Kids") return "👶 Kids";
+  if (a === "Other") return "✨ Other";
+  return "👨 Men";
+}
 
 // "40-44" -> ["40","41","42","43","44"] | "40,41,42" -> ["40","41","42"]
 function parseSizes(sizes: string): string[] {
@@ -43,6 +52,7 @@ function ProductDetailInner() {
   const [selectedSize, setSelectedSize] = useState<string>("");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     fetch(`/api/products?id=${id}`).then(async r => {
       if (!r.ok) throw new Error("not found");
@@ -86,7 +96,7 @@ function ProductDetailInner() {
   const gallery = p.images && p.images.length > 0 ? p.images : [p.image];
   const currentImg = gallery[Math.min(selectedImg, gallery.length - 1)];
   const sizeList = parseSizes(p.sizes);
-  const waText = `Hello! I want ${p.name} - Rs ${p.price} (Brand: ${p.brand}, Size: ${selectedSize || p.sizes}, Qty: ${qty}, Total: Rs ${p.price * qty})`;
+  const waText = `Hello! I want ${p.name} - Rs ${p.price} (Brand: ${p.brand}, Size: ${selectedSize || p.sizes}, Qty: ${qty}, Total: Rs ${p.price * qty}). I will pay in Advance via JazzCash / EasyPaisa.`;
   const waLink = `https://wa.me/923160910312?text=${encodeURIComponent(waText)}`;
 
   return (
@@ -104,7 +114,6 @@ function ProductDetailInner() {
         .related-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .related-img-wrap { width: 100%; aspect-ratio: 1 / 1; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .related-img-wrap img { width: 100%; height: 100%; object-fit: contain; padding: 6px; box-sizing: border-box; }
-        /* Tablet + Desktop */
         @media (min-width: 850px) {
           .detail-wrap { max-width: 1100px; padding: 20px; }
           .detail-layout { flex-direction: row; gap: 20px; align-items: flex-start; }
@@ -127,7 +136,6 @@ function ProductDetailInner() {
 
       <div className="detail-wrap">
         <div className="detail-layout">
-          {/* LEFT — GALLERY (Desktop pe sticky) */}
           <div className="gallery-col">
             <div className="gallery-main">
               <img src={currentImg} alt={p.name} />
@@ -152,11 +160,13 @@ function ProductDetailInner() {
             <p style={{ fontSize: 11, color: "#888", margin: "6px 0 0" }}>📸 {gallery.length} Photo{gallery.length > 1 ? "s" : ""} • Thumbnail pe tap karo</p>
           </div>
 
-          {/* RIGHT — INFO */}
           <div className="info-col" style={{ background: "#fff", borderRadius: 16, padding: 18 }}>
-            <span style={{ fontSize: 11, background: "#f4f4f4", padding: "4px 10px", borderRadius: 10, fontWeight: "bold" }}>{p.brand} • {p.category}</span>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 11, background: "#f4f4f4", padding: "4px 10px", borderRadius: 10, fontWeight: "bold" }}>{p.brand} • {p.category}</span>
+              <span style={{ fontSize: 11, background: "#fef9c3", padding: "4px 10px", borderRadius: 10, fontWeight: "bold" }}>{audienceLabel(p.audience)}</span>
+            </div>
             <h1 style={{ fontSize: 22, margin: "12px 0 6px", lineHeight: 1.3 }}>{p.name}</h1>
-            <p style={{ color: "#777", fontSize: 13, margin: 0 }}>Grade {p.grade} • Lot: {p.lot}</p>
+            <p style={{ color: "#777", fontSize: 13, margin: 0 }}>Grade {p.grade} • {audienceLabel(p.audience)}</p>
 
             <div style={{ marginTop: 12 }}>
               <b style={{ fontSize: 26 }}>Rs {p.price.toLocaleString()}</b>
@@ -177,7 +187,7 @@ function ProductDetailInner() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 12 }}>
               <div style={{ background: "#f4f4f4", padding: 12, borderRadius: 12 }}><small style={{ color: "#777" }}>Sizes</small><br /><b>{p.sizes}</b></div>
               <div style={{ background: "#f4f4f4", padding: 12, borderRadius: 12 }}><small style={{ color: "#777" }}>Grade</small><br /><b>{p.grade === "A" ? "A — 10/10 Like New" : p.grade === "B" ? "B — 8/10 Lightly Used" : "C — Normal"}</b></div>
-              <div style={{ background: "#f4f4f4", padding: 12, borderRadius: 12 }}><small style={{ color: "#777" }}>Lot</small><br /><b>{p.lot}</b></div>
+              <div style={{ background: "#f4f4f4", padding: 12, borderRadius: 12 }}><small style={{ color: "#777" }}>For</small><br /><b>{audienceLabel(p.audience)}</b></div>
               <div style={{ background: "#f4f4f4", padding: 12, borderRadius: 12 }}><small style={{ color: "#777" }}>Category</small><br /><b>{p.category}</b></div>
             </div>
 
@@ -213,10 +223,16 @@ function ProductDetailInner() {
               <span style={{ fontSize: 13, color: "#666" }}>Total: <b>Rs {(p.price * qty).toLocaleString()}</b></span>
             </div>
 
-            <a href={waLink} style={{ display: "block", textAlign: "center", background: "#25D366", color: "#fff", padding: 14, borderRadius: 12, textDecoration: "none", fontWeight: "bold", marginTop: 16, opacity: p.stock === 0 ? 0.5 : 1, pointerEvents: p.stock === 0 ? "none" : "auto" }}>
+            {/* Advance Payment Notice */}
+            <div style={{ background: "#fef9c3", border: "1px solid #facc15", padding: 12, borderRadius: 12, marginTop: 16 }}>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: "bold", color: "#111", lineHeight: 1.5 }}>⚠️ Advance Payment Only</p>
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: "#555", lineHeight: 1.5 }}>Pehle JazzCash / EasyPaisa / Bank se payment hogi, phir order dispatch hoga. COD available nahi hai.</p>
+            </div>
+
+            <a href={waLink} style={{ display: "block", textAlign: "center", background: "#25D366", color: "#fff", padding: 14, borderRadius: 12, textDecoration: "none", fontWeight: "bold", marginTop: 14, opacity: p.stock === 0 ? 0.5 : 1, pointerEvents: p.stock === 0 ? "none" : "auto" }}>
               Order on WhatsApp — Size {selectedSize} • {qty} Pair{qty > 1 ? "s" : ""} 🛒
             </a>
-            <a href={`https://wa.me/923160910312?text=${encodeURIComponent(`Hello! I need Wholesale Lot Rate for ${p.name} (Size ${selectedSize})`)}`} style={{ display: "block", textAlign: "center", background: "#111", color: "#fff", padding: 12, borderRadius: 12, textDecoration: "none", fontWeight: "bold", marginTop: 8, fontSize: 13 }}>
+            <a href={`https://wa.me/923160910312?text=${encodeURIComponent(`Hello! I need Wholesale Rate for ${p.name} (Size ${selectedSize})`)}`} style={{ display: "block", textAlign: "center", background: "#111", color: "#fff", padding: 12, borderRadius: 12, textDecoration: "none", fontWeight: "bold", marginTop: 8, fontSize: 13 }}>
               📦 Ask Wholesale Rate
             </a>
           </div>
